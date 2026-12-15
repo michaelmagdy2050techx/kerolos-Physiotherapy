@@ -51,7 +51,8 @@ export function useSubmit<A extends unknown[], R>(fn: (...args: A) => Promise<R>
       } catch (e) {
         const err = e as ApiError;
         if (err.fields) setErrors(err.fields);
-        toast.error(err.message || t('common.error'));
+        const clash = (err.details as { with?: string } | undefined)?.with;
+        toast.error(clash ? t('appointments.overlap', { name: clash }) : err.message || t('common.error'));
         return undefined;
       } finally {
         setPending(false);

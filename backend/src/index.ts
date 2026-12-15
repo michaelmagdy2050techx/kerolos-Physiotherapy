@@ -31,8 +31,8 @@ app.use('/api/auth', auth);
 app.use('/api/files', files); // signed URLs, no bearer token needed
 
 app.use('/api', requireAuth);
+app.use('/api/patients', patients); // must precede the sub-router so /patients/options is not read as an id
 app.use('/api/patients/:patientId', medical);
-app.use('/api/patients', patients);
 app.use('/api/appointments', appointments);
 app.use('/api/sessions', sessions);
 app.use('/api/plans', plans);

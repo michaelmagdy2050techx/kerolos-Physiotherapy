@@ -128,6 +128,7 @@ const en = {
     approximate: 'Approximate route: no routing service available, distances are straight-line estimates.', provider: 'Routing: {name}',
     noStart: 'Add your home or clinic location in Settings first.', unlocated: 'Visits without a location (add coordinates or an address to the patient):',
     noVisits: 'No scheduled visits on this day.', saved: '{n} km shorter than visiting in time order', manual: 'Manual order',
+    providers: { approximate: 'Approximate (straight-line estimate)', osrm: 'OSRM road network' } as Record<string, string>,
     lateStops: 'Late visits', moveUp: 'Move up', moveDown: 'Move down', leg: '{km} km · {min} min',
   },
   notifications: {
