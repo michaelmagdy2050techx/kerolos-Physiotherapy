@@ -22,7 +22,8 @@ import files from './routes/files';
 export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+// CSP is off because in single-service hosting the same server also serves the Next.js pages (inline scripts, map tiles, YouTube).
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'same-site' }, crossOriginEmbedderPolicy: false }));
 app.use(cors({ origin: env.corsOrigin.split(','), credentials: false }));
 app.use(express.json({ limit: '2mb' }));
 

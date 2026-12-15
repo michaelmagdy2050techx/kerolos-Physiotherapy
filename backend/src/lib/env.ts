@@ -11,7 +11,7 @@ export const env = {
   jwtSecret: req('JWT_SECRET'),
   fileSecret: req('FILE_SIGNING_SECRET', process.env.JWT_SECRET),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
-  appUrl: process.env.APP_URL ?? 'http://localhost:3000',
+  appUrl: process.env.APP_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'http://localhost:3000',
   storageDriver: process.env.STORAGE_DRIVER ?? 'local',
   uploadDir: process.env.UPLOAD_DIR ?? './uploads',
   routingProvider: process.env.ROUTING_PROVIDER ?? 'none',

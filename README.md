@@ -25,3 +25,10 @@ Tests: `npm test` (API end-to-end against the database in `backend/.env`).
 | `STORAGE_DRIVER`, `UPLOAD_DIR` | Local file storage; add a cloud driver in `src/lib/storage.ts`. |
 
 Password reset links are logged by the API (and shown on screen outside production) until an email provider is connected in `src/routes/auth.ts`.
+
+## Free hosting (Render)
+
+`render.yaml` deploys one free web service (API + web app on one URL) and a free PostgreSQL database.
+In Render: **New → Blueprint**, pick this repository and branch, then **Apply**. Demo data is added on the first start only.
+
+Free-plan limits: the service sleeps after 15 minutes idle (first visit then takes about a minute), uploaded files are lost when it restarts, and the free database expires after 30 days.

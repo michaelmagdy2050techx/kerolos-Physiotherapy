@@ -11,6 +11,11 @@ const at = (dayOffset: number, h: number, m = 0) => {
 };
 
 async function main() {
+  // --if-empty: used on hosted deploys so restarts never wipe real data.
+  if (process.argv.includes('--if-empty') && (await prisma.user.count()) > 0) {
+    console.log('Database already has users, skipping seed.');
+    return;
+  }
   await prisma.user.deleteMany({ where: { email: 'doctor@physio.test' } });
   const doctor = await prisma.user.create({
     data: {
