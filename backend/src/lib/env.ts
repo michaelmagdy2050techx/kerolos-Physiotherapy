@@ -1,0 +1,22 @@
+import 'dotenv/config';
+
+function req(name: string, fallback?: string): string {
+  const v = process.env[name] ?? fallback;
+  if (!v) throw new Error(`Missing env var ${name}`);
+  return v;
+}
+
+export const env = {
+  port: Number(process.env.PORT ?? 4000),
+  jwtSecret: req('JWT_SECRET'),
+  fileSecret: req('FILE_SIGNING_SECRET', process.env.JWT_SECRET),
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:3000',
+  appUrl: process.env.APP_URL ?? 'http://localhost:3000',
+  storageDriver: process.env.STORAGE_DRIVER ?? 'local',
+  uploadDir: process.env.UPLOAD_DIR ?? './uploads',
+  routingProvider: process.env.ROUTING_PROVIDER ?? 'none',
+  osrmUrl: process.env.OSRM_URL ?? 'https://router.project-osrm.org',
+  geocoder: process.env.GEOCODER ?? 'none',
+  nominatimUrl: process.env.NOMINATIM_URL ?? 'https://nominatim.openstreetmap.org',
+  isProd: process.env.NODE_ENV === 'production',
+};
