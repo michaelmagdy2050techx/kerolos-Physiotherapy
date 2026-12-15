@@ -32,3 +32,13 @@ Password reset links are logged by the API (and shown on screen outside producti
 In Render: **New → Blueprint**, pick this repository and branch, then **Apply**. Demo data is added on the first start only.
 
 Free-plan limits: the service sleeps after 15 minutes idle (first visit then takes about a minute), uploaded files are lost when it restarts, and the free database expires after 30 days.
+
+## Free hosting (Koyeb + Neon)
+
+The `Dockerfile` runs the whole app in one container (works on Koyeb or any Docker host).
+
+1. Create a free database at neon.com and copy its **direct** (non-pooled) connection string.
+2. On Koyeb: **Create Web Service → GitHub**, pick this repository, builder **Dockerfile**, port **8000**.
+3. Environment variables: `DATABASE_URL` (from Neon), `JWT_SECRET` and `FILE_SIGNING_SECRET` (any long random text).
+
+Demo data is added on the first start only. Uploaded files are not kept across restarts on free plans.
