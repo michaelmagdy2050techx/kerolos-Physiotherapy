@@ -1,0 +1,436 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum PlanStatus {
+  ACTIVE
+  COMPLETED
+  PAUSED
+}
+
+enum PackageKind {
+  SINGLE
+  PACKAGE
+}
+
+enum PackageStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum SessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum AttachmentCategory {
+  XRAY
+  MRI
+  CT
+  REPORT
+  IMAGE
+  OTHER
+}
+
+enum BodyView {
+  FRONT
+  BACK
+  MUSCLE
+}
+
+enum NotificationType {
+  UPCOMING_APPOINTMENT
+  APPOINTMENT_REMINDER
+  NEW_PATIENT
+  APPOINTMENT_CANCELLED
+  APPOINTMENT_RESCHEDULED
+  NEW_TASK
+  OVERDUE_TASK
+  PACKAGE_BALANCE
+  SYSTEM
+}
+
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  phone             String?   @unique
+  passwordHash      String
+  language          String    @default("ar")
+  resetTokenHash    String?
+  resetTokenExpires DateTime?
+  notificationPrefs Json      @default("{}")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  patients      Patient[]
+  appointments  Appointment[]
+  tasks         SessionTask[]
+  exercises     Exercise[]
+  notifications Notification[]
+  locations     DoctorLocation[]
+}
+
+model DoctorLocation {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String
+  address   String?
+  lat       Float
+  lng       Float
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Patient {
+  id             String    @id @default(cuid())
+  number         Int       @unique @default(autoincrement())
+  doctorId       String
+  photoKey       String?
+  fullName       String
+  phone          String
+  email          String?
+  dateOfBirth    DateTime?
+  gender         Gender
+  country        String?
+  city           String?
+  area           String?
+  address        String?
+  occupation     String?
+  doctorReferral String?
+  referralSource String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  doctor         User                  @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  location       PatientLocation?
+  medicalRecord  PatientMedicalRecord?
+  diagnoses      Diagnosis[]
+  attachments    MedicalAttachment[]
+  painAssessments PainAssessment[]
+  annotations    BodyAnnotation[]
+  appointments   Appointment[]
+  plans          TreatmentPlan[]
+  packages       TreatmentPackage[]
+  sessions       Session[]
+  tasks          SessionTask[]
+  payments       Payment[]
+
+  @@index([doctorId, fullName])
+  @@index([doctorId, phone])
+  @@index([doctorId, city])
+}
+
+model PatientLocation {
+  id        String   @id @default(cuid())
+  patientId String   @unique
+  lat       Float
+  lng       Float
+  source    String   @default("manual")
+  updatedAt DateTime @updatedAt
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model PatientMedicalRecord {
+  id                  String   @id @default(cuid())
+  patientId           String   @unique
+  mainComplaint       String?
+  symptoms            String?
+  symptomsDuration    String?
+  observations        String?
+  previousInjuries    String?
+  previousSurgeries   String?
+  chronicConditions   String?
+  medications         String?
+  allergies           String?
+  previousTreatments  String?
+  otherNotes          String?
+  techniques          String[] @default([])
+  overactiveMuscles   String?
+  inhibitedMuscles    String?
+  muscleWeakness      String?
+  muscleTightness     String?
+  mobilityLimitations String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  patient             Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model PainAssessment {
+  id        String   @id @default(cuid())
+  patientId String
+  sessionId String?
+  level     Int
+  note      String?
+  createdAt DateTime @default(now())
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  session   Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([patientId, createdAt])
+}
+
+model Diagnosis {
+  id                 String          @id @default(cuid())
+  patientId          String
+  primaryDiagnosis   String
+  secondaryDiagnosis String?
+  symptoms           String?
+  clinicalFindings   String?
+  assessment         String?
+  notes              String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  patient            Patient         @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  plans              TreatmentPlan[]
+
+  @@index([patientId, createdAt])
+}
+
+model MedicalAttachment {
+  id         String             @id @default(cuid())
+  patientId  String
+  category   AttachmentCategory @default(OTHER)
+  fileName   String
+  storageKey String             @unique
+  mimeType   String
+  size       Int
+  notes      String?
+  createdAt  DateTime           @default(now())
+  patient    Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId])
+}
+
+model BodyAnnotation {
+  id        String   @id @default(cuid())
+  patientId String
+  view      BodyView
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([patientId, view])
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  doctorId      String
+  patientId     String
+  planId        String?
+  startAt       DateTime
+  endAt         DateTime
+  sessionType   String?
+  sessionNumber Int?
+  location      String?
+  status        AppointmentStatus @default(SCHEDULED)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  doctor        User              @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  plan          TreatmentPlan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  session       Session?
+
+  @@index([doctorId, startAt])
+  @@index([patientId])
+}
+
+model TreatmentPlan {
+  id              String             @id @default(cuid())
+  number          Int                @unique @default(autoincrement())
+  patientId       String
+  diagnosisId     String?
+  diagnosisText   String?
+  goals           String?
+  techniques      String[]           @default([])
+  plannedSessions Int                @default(10)
+  startDate       DateTime
+  expectedEndDate DateTime?
+  notes           String?
+  status          PlanStatus         @default(ACTIVE)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  patient         Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  diagnosis       Diagnosis?         @relation(fields: [diagnosisId], references: [id], onDelete: SetNull)
+  appointments    Appointment[]
+  packages        TreatmentPackage[]
+  sessions        Session[]
+  payments        Payment[]
+
+  @@index([patientId])
+}
+
+model TreatmentPackage {
+  id            String        @id @default(cuid())
+  patientId     String
+  planId        String?
+  kind          PackageKind   @default(PACKAGE)
+  name          String
+  totalSessions Int           @default(1)
+  price         Decimal       @db.Decimal(10, 2)
+  startDate     DateTime      @default(now())
+  status        PackageStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  patient       Patient       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  plan          TreatmentPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  sessions      Session[]
+  payments      Payment[]
+
+  @@index([patientId])
+}
+
+model Session {
+  id            String            @id @default(cuid())
+  number        Int
+  patientId     String
+  appointmentId String?           @unique
+  planId        String?
+  packageId     String?
+  startAt       DateTime
+  sessionType   String?
+  status        SessionStatus     @default(SCHEDULED)
+  todo          String?
+  results       String?
+  treatmentInfo String?
+  homeProgram   String?
+  notes         String?
+  painLevel     Int?
+  techniques    String[]          @default([])
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  patient       Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  appointment   Appointment?      @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  plan          TreatmentPlan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+  package       TreatmentPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  tasks         SessionTask[]
+  exercises     SessionExercise[]
+  pain          PainAssessment[]
+
+  @@index([patientId, startAt])
+}
+
+model SessionTask {
+  id          String     @id @default(cuid())
+  doctorId    String
+  patientId   String?
+  sessionId   String?
+  title       String
+  description String?
+  priority    Priority   @default(MEDIUM)
+  status      TaskStatus @default(PENDING)
+  dueDate     DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  doctor      User       @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient     Patient?   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  session     Session?   @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@index([doctorId, status])
+  @@index([patientId])
+}
+
+model Exercise {
+  id           String            @id @default(cuid())
+  doctorId     String
+  name         String
+  instructions String?
+  sets         Int?
+  reps         Int?
+  frequency    String?
+  duration     String?
+  videoUrl     String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  doctor       User              @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  usages       SessionExercise[]
+
+  @@index([doctorId, name])
+}
+
+model SessionExercise {
+  id           String    @id @default(cuid())
+  sessionId    String
+  exerciseId   String?
+  name         String
+  instructions String?
+  sets         Int?
+  reps         Int?
+  frequency    String?
+  duration     String?
+  videoUrl     String?
+  createdAt    DateTime  @default(now())
+  session      Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exercise     Exercise? @relation(fields: [exerciseId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+}
+
+model Payment {
+  id        String            @id @default(cuid())
+  patientId String
+  packageId String?
+  planId    String?
+  amount    Decimal           @db.Decimal(10, 2)
+  method    String?
+  notes     String?
+  paidAt    DateTime          @default(now())
+  createdAt DateTime          @default(now())
+  patient   Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  package   TreatmentPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  plan      TreatmentPlan?    @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([packageId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  data      Json             @default("{}")
+  link      String?
+  read      Boolean          @default(false)
+  dedupeKey String?          @unique
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
