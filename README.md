@@ -17,7 +17,7 @@ Tests: `npm test` (API end-to-end against the database in `backend/.env`).
 
 ## Try it in the browser (GitHub Codespaces)
 
-Code → Codespaces → Create codespace on this branch. Setup runs automatically (about 5 minutes), then the app opens on port 3000.
+Code → Codespaces → Create codespace on this branch. A terminal opens and builds the app (about 5 minutes); when it shows `PhysioCare running on port 3000`, open the Ports tab → port 3000. If it stops, run `bash .devcontainer/serve.sh`; `bash .devcontainer/doctor.sh` shows what is missing.
 
 ## Configuration (`backend/.env`)
 

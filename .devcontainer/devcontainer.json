@@ -1,14 +1,11 @@
 {
   "name": "PhysioCare",
-  "dockerComposeFile": "docker-compose.yml",
-  "service": "app",
-  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
   "forwardPorts": [3000],
   "portsAttributes": {
-    "3000": { "label": "PhysioCare", "onAutoForward": "openBrowser" },
-    "5432": { "onAutoForward": "ignore" }
+    "3000": { "label": "PhysioCare", "onAutoForward": "openBrowser" }
   },
-  "overrideCommand": false,
   "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "bash .devcontainer/serve.sh",
   "hostRequirements": { "cpus": 2, "memory": "4gb" }
 }

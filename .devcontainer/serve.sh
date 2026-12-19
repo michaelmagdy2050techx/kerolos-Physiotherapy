@@ -1,21 +1,14 @@
 #!/usr/bin/env bash
-# Keeps PhysioCare running on port 3000 (API + web app).
-# The Codespace container runs this as its main process, so it is never killed by setup steps.
-# Run it by hand in a terminal to build (if needed) and start the app in the foreground.
+# Starts PhysioCare on port 3000 (API + web app) and keeps it running. Leave this terminal open.
 cd "$(dirname "$0")/.."
-built() { [ -f frontend/.next/BUILD_ID ] && [ -f backend/dist/index.js ]; }
-if [ -t 1 ]; then
-  built || bash .devcontainer/setup.sh || exit 1
-  pkill -f "node server.js" 2>/dev/null; sleep 1
-  set -a; . backend/.env; set +a
-  echo "PhysioCare: open the Ports tab → port 3000"
-  exec env PORT=3000 node server.js
-fi
+bash .devcontainer/setup.sh || { echo; echo "!! Setup failed. Copy the lines above and send them."; exit 1; }
+(cd backend && npx prisma db push --skip-generate >/dev/null && npx tsx prisma/seed.ts --if-empty) || echo "!! database step failed (see above)"
+pkill -f "node server.js" 2>/dev/null; sleep 1
+set -a; . backend/.env; set +a
+echo
+echo "==> PhysioCare: open the PORTS tab and click the globe next to port 3000"
+echo "==> Login: doctor@physio.test / Password123"
 while true; do
-  if built; then
-    set -a; . backend/.env; set +a
-    PORT=3000 node server.js >> /tmp/physiocare.log 2>&1
-    echo "[serve] server stopped, restarting in 5s" >> /tmp/physiocare.log
-  fi
-  sleep 5
+  PORT=3000 node server.js
+  echo "!! server stopped, restarting in 3s..."; sleep 3
 done
