@@ -15,6 +15,10 @@ Demo login: `doctor@physio.test` / `Password123` (or phone `+201000000000`).
 
 Tests: `npm test` (API end-to-end against the database in `backend/.env`).
 
+## Try it in the browser (GitHub Codespaces)
+
+Code → Codespaces → Create codespace on this branch. Setup runs automatically (about 5 minutes), then the app opens on port 3000.
+
 ## Configuration (`backend/.env`)
 
 | Variable | Purpose |
