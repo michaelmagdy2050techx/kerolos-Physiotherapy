@@ -1,4 +1,5 @@
-# Render Blueprint: one free web service (API + web app) and one free PostgreSQL database.
+# Render Blueprint: one free web service (API + web app). Data and files live in Supabase.
+# Render asks for the three Supabase values (sync: false) when you apply the Blueprint.
 services:
   - type: web
     name: physiocare
@@ -11,9 +12,11 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: DATABASE_URL
-        fromDatabase:
-          name: physiocare-db
-          property: connectionString
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: FILE_SIGNING_SECRET
@@ -22,7 +25,3 @@ services:
         value: osrm
       - key: GEOCODER
         value: nominatim
-
-databases:
-  - name: physiocare-db
-    plan: free

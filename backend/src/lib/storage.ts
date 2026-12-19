@@ -4,8 +4,9 @@ import crypto from 'crypto';
 import { env } from './env';
 
 /**
- * Storage abstraction. Local disk for development; implement the same
- * interface for S3/GCS/R2 and select it with STORAGE_DRIVER.
+ * Storage abstraction: local disk (development) or Supabase Storage (hosting),
+ * selected with STORAGE_DRIVER. Browsers always fetch through /api/files with a
+ * short-lived signature, so the bucket stays private.
  */
 export interface StorageDriver {
   put(key: string, data: Buffer, mimeType: string): Promise<void>;
@@ -48,7 +49,59 @@ class LocalStorage implements StorageDriver {
   }
 }
 
-export const storage: StorageDriver = new LocalStorage();
+/** Supabase Storage over its REST API, using the service-role key (server side only). */
+class SupabaseStorage implements StorageDriver {
+  private bucketReady = false;
+  private headers(extra: Record<string, string> = {}) {
+    return { Authorization: `Bearer ${env.supabaseKey}`, apikey: env.supabaseKey, ...extra };
+  }
+  private url(key: string) {
+    return `${env.supabaseUrl}/storage/v1/object/${env.supabaseBucket}/${key.split('/').map(encodeURIComponent).join('/')}`;
+  }
+  private async ensureBucket() {
+    if (this.bucketReady) return;
+    const res = await fetch(`${env.supabaseUrl}/storage/v1/bucket`, {
+      method: 'POST',
+      headers: this.headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ id: env.supabaseBucket, name: env.supabaseBucket, public: false }),
+    });
+    // 200 = created; 400/409 = already exists
+    if (!res.ok && res.status !== 400 && res.status !== 409) throw new Error(`Supabase bucket: HTTP ${res.status} ${await res.text()}`);
+    this.bucketReady = true;
+  }
+  async put(key: string, data: Buffer, mimeType: string) {
+    await this.ensureBucket();
+    const res = await fetch(this.url(key), {
+      method: 'POST',
+      headers: this.headers({ 'Content-Type': mimeType, 'x-upsert': 'true' }),
+      body: new Uint8Array(data),
+    });
+    if (!res.ok) throw new Error(`Supabase upload: HTTP ${res.status} ${await res.text()}`);
+  }
+  async get(key: string) {
+    const res = await fetch(this.url(key), { headers: this.headers() });
+    if (!res.ok) throw new Error(`Supabase download: HTTP ${res.status}`);
+    return Buffer.from(await res.arrayBuffer());
+  }
+  async remove(key: string) {
+    await fetch(`${env.supabaseUrl}/storage/v1/object/${env.supabaseBucket}`, {
+      method: 'DELETE',
+      headers: this.headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ prefixes: [key] }),
+    });
+  }
+  signedUrl = LocalStorage.prototype.signedUrl;
+}
+
+function createStorage(): StorageDriver {
+  if (env.storageDriver === 'supabase') {
+    if (!env.supabaseUrl || !env.supabaseKey) throw new Error('STORAGE_DRIVER=supabase needs SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY');
+    return new SupabaseStorage();
+  }
+  return new LocalStorage();
+}
+
+export const storage: StorageDriver = createStorage();
 
 export const newKey = (prefix: string, originalName: string) => {
   const ext = path.extname(originalName).toLowerCase().replace(/[^.a-z0-9]/g, '').slice(0, 8);
